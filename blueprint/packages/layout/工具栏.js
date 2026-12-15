@@ -167,10 +167,10 @@ function createWorkspaceTools(ctx) {
         update({ hidden, ...!visible && value.full[sessionId] === kind ? { full: { ...value.full, [sessionId]: null } } : {} });
         try { localStorage.setItem("blueprint.workspacePanels", JSON.stringify(hidden)); } catch {}
     };
-    // 原生角落是 single slot；用更高呈现优先级撤掉按钮，不留隐藏的可聚焦入口。
+    // 原生角落是 single slot；Blueprint 模式下用更高呈现优先级撤掉按钮，dsh 原样模式下还原原生按钮。
     ctx.slots.inject("conversation.session.header.corner", () => ctx.slots.register({
         name: "conversation.session.header.corner", priority: -1,
-    }, () => null));
+    }, 按界面盖住(ctx, "conversation.session.header.corner", () => true, () => null)));
     // 打开会话里的相对路径：文件夹交给系统打开（系统打开文件夹，11-21）；项目根下没有就去记忆夹找（记忆夹地址，11-18）。对话里点链接、别处开文件都走这里。
     ctx.inject(["sidebarRight"], scope => {
         scope.effect(() => {
