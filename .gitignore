@@ -7,3 +7,4 @@ app/.data/
 *.log
 .env
 .env.*
+dist-compat/
