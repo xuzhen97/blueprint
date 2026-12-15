@@ -3018,7 +3018,8 @@ html:not([data-bp-mode=dsh]) body,html:not([data-bp-mode=dsh]) body[data-ds-dark
 				const el = frameRef.current;
 				if (el === null) return;
 				const measure = () => {
-					const { width, height } = el.getBoundingClientRect();
+					const width = el.clientWidth || el.getBoundingClientRect().width;
+					const height = el.clientHeight || el.getBoundingClientRect().height;
 					if (width > 0) actions.setViewportWidth(width);
 					if (width > 0 && height > 0) setSize(previous => previous.W === width && previous.H === height ? previous : { W: width, H: height });
 				};

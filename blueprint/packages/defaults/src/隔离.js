@@ -13,6 +13,7 @@
  * 11-12 以前每个 Station 只能写自己的台；台在 11-13 晚撤了（第一版在 回收站/驾驶舱-2026-11-13/）。
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { Context } from '@deepseek-ai/cordis'
 import { execFileSync } from 'node:child_process'
 import { realpathSync, mkdirSync, existsSync } from 'node:fs'
 import { dirname, resolve, relative, isAbsolute, join, sep } from 'node:path'
@@ -200,7 +201,8 @@ function 包方法(service, name, wrap) {
 
 /** 这次工具调用是哪个节点：会话就是节点，或者是节点开出来的（dsh 的 subagent），顺着 parentSession 往上找。 */
 function 节点链(ctx, 库, session) {
-  for (let s = session, 见 = new Set(); s && !见.has(s.id); 见.add(s.id), s = s.header?.parentSession && (ctx.root?.agents?.get?.(s.header.parentSession)?.session || ctx.sessions?.get?.(s.header.parentSession))) {
+  const 根应用 = Context.root ? ctx[Context.root] ?? ctx : ctx
+  for (let s = session, 见 = new Set(); s && !见.has(s.id); 见.add(s.id), s = s.header?.parentSession && (根应用?.agents?.get?.(s.header.parentSession)?.session || ctx.sessions?.get?.(s.header.parentSession))) {
     const 节 = 会话的节点(库, s.id)
     if (节) return 节
   }

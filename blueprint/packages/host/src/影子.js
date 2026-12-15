@@ -11,8 +11,11 @@
  * - `分叉写`：经验（11-18 收敛设计稿第八节）。11-22 起影子停着（自由蓝图段四重定），现在没有人调它。
  */
 import { randomUUID } from 'node:crypto'
+import { Context } from '@deepseek-ai/cordis'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { 话, 挑模型, 预设名, 来路 } from './会话.js'
+
+const 根应用 = ctx => Context.root ? ctx[Context.root] ?? ctx : ctx
 
 /** 影子会话的号：钩子和工具看见它就让开。 */
 export const 影子们 = new Set()
@@ -41,13 +44,13 @@ export async function 开影子(ctx, { agent, 根, 节点, 插件, 钩, 文, 喊
     if (!seed.length) return null
     const 号 = `${影子号头}${randomUUID()}`
     影子们.add(号)
-    const 柄 = await ctx.root.agents.create({
+    const 柄 = await 根应用(ctx).agents.create({
       sessionId: 号, seed, inheritedEventCount: seed.length,
       meta: { cwd: 根, parentSession: agent.session.id, isSeeded: true, agentPreset: 预设名 },
       agentOptions: 挑模型(agent.options),
       setup: async 子ctx => { 子ctx.get('agentPresets')?.composeFrom(子ctx, agent.ctx) },
     })
-    const 影 = ctx.root.agents.get(号)
+    const 影 = 根应用(ctx).agents.get(号)
     影.followup(话(`【影子：${插件.标题}】你是 ${节点.编号} 旁边的影子，只回一段字，不调工具。\n\n${文}`))
     await 影.whenIdle?.()
     const 回 = 末段字(影)
@@ -98,7 +101,7 @@ export async function 删分叉存档(ctx, 号, 头) {
   if (!号.startsWith(分叉号头)) return
   const { rm } = await import('node:fs/promises')
   const { basename, dirname, join } = await import('node:path')
-  const 存 = ctx.root?.get?.('sessionPersistence') ?? ctx.get?.('sessionPersistence')
+  const 存 = 根应用(ctx)?.get?.('sessionPersistence') ?? ctx.get?.('sessionPersistence')
   if (!存 || typeof 存.locate !== 'function' || !头) return
   const 目录 = dirname(String(存.locate(头)?.path || ''))
   if (basename(目录) !== 号) return
@@ -114,7 +117,7 @@ export async function 删分叉存档(ctx, 号, 头) {
  */
 async function 收场(ctx, 号, 柄, 喊) {
   try {
-    const 叉 = 柄?.agent ?? ctx.root.agents.get(号)
+    const 叉 = 柄?.agent ?? 根应用(ctx).agents.get(号)
     const 头 = 叉?.session?.header
     if (叉) {
       if (叉.status && 叉.status !== 'idle') { try { 叉.cancel?.({ kind: 'user' }) } catch {} ; await 叉.whenIdle?.() }
@@ -142,13 +145,13 @@ export async function 分叉问(ctx, { agent, 根, 进来的 = [], 问, 收 = ()
   let 柄
   try {
     const 路 = await 分叉思考(ctx, 挑模型(agent.options))
-    柄 = await ctx.root.agents.create({
+    柄 = await 根应用(ctx).agents.create({
       sessionId: 号, ...(seed.length ? { seed, inheritedEventCount: seed.length } : {}),
       meta: { cwd: 根, parentSession: agent.session.id, isSeeded: seed.length > 0, delegationDepth: 1, agentPreset: 预设名 },
       agentOptions: 路,
       setup: async 子ctx => { 子ctx.get('agentPresets')?.composeFrom(子ctx, agent.ctx) },
     })
-    const 叉 = ctx.root.agents.get(号)
+    const 叉 = 根应用(ctx).agents.get(号)
     收(叉)
     const 块们 = [...进来的.flatMap(m => m?.content || []), { type: 'text', text: String(问) }]
     叉.followup(createUserMessage({ content: 块们, source: { kind: 来路 } }))
@@ -173,13 +176,13 @@ export async function 分叉写(ctx, { agent, 根, 文, 标题 = '', 收 = null,
   影子们.add(号)
   let 柄, 叉
   try {
-    柄 = await ctx.root.agents.create({
+    柄 = await 根应用(ctx).agents.create({
       sessionId: 号, ...(seed.length ? { seed, inheritedEventCount: seed.length } : {}),
       meta: { cwd: 根, parentSession: agent.session.id, isSeeded: seed.length > 0, delegationDepth: 1, agentPreset: 预设名 },
       agentOptions: 挑模型(agent.options),
       setup: async 子ctx => { 子ctx.get('agentPresets')?.composeFrom(子ctx, agent.ctx) },
     })
-    叉 = ctx.root.agents.get(号)
+    叉 = 根应用(ctx).agents.get(号)
     try { 收?.(叉) } catch (e) { 喊('分叉的工具没照节点收', e) }
     if (标题) { try { ctx.get?.('sessionTitle')?.rename(叉.session, 标题) } catch {} }
     // whenIdle 可能在这一轮还没起来时就回了：数它自己的 turn/end，多了一个才算做完。
