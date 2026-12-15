@@ -33,7 +33,7 @@ const 不带 = path => /\/(node_modules|\.DS_Store)(\/|$)/.test(path) || /\.test
 const 这版 = 版本 || (await 读包(源)).version
 const 仓库地址 = 'git+https://github.com/wbohui123-sys/blueprint.git'
 const 外部提供方 = ['@deepseek-ai/dsh-subagent-codex', '@deepseek-ai/dsh-subagent-claude-code']
-const dsh范围 = '>=0.2.1-alpha.2 <0.3.0'
+const dsh范围 = '>=0.2.1-alpha.2 <0.4.0'
 const 前缀 = '@wbohui123'
 const 总名 = `${前缀}/blueprint`
 const 包名 = 部件 => `${总名}-${部件}`
@@ -96,6 +96,20 @@ const 总包 = await 读包(源), 总台 = join(台, 'bundle')
 for (const 项 of [...总包.files, 'package.json', 'LICENSE', 'README.md']) {
   await cp(join(源, 项), join(总台, 项), { recursive: true, dereference: true, filter: p => !不带(p) })
 }
+// Windows 下 git clone 若未开启 core.symlinks，软链会落成内容为相对路径的文本文件，这里一并展开为目录拷贝。
+async function 展开文本软链(dir) {
+  for (const 项 of await readdir(dir, { withFileTypes: true })) {
+    const p = join(dir, 项.name)
+    if (项.isDirectory()) { await 展开文本软链(p); continue }
+    if (!项.isFile()) continue
+    const txt = (await readFile(p, 'utf8').catch(() => '')).trim()
+    if (!txt || txt.includes('\n') || !txt.startsWith('../')) continue
+    const target = resolve(dir, txt)
+    await rm(p)
+    await cp(target, p, { recursive: true, dereference: true, filter: x => !不带(x) })
+  }
+}
+await 展开文本软链(join(总台, 'presets'))
 async function 改引用(dir) {
   for (const 项 of await readdir(dir, { withFileTypes: true })) {
     const p = join(dir, 项.name)
@@ -147,7 +161,7 @@ for (const 名 of 部件们) {
 
 const 包文件 = {}
 for (const 包台 of 台们) {
-  const 文件 = execFileSync('npm', ['pack', '--pack-destination', 出], { cwd: 包台, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n').at(-1)
+  const 文件 = execFileSync('npm', ['pack', '--pack-destination', 出], { cwd: 包台, encoding: 'utf8', shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n').at(-1)
   包文件[包台] = join(出, 文件)
   console.log(join(出, 文件))
 }
@@ -166,7 +180,7 @@ for (const 包台 of 台们) {
   包.bundleDependencies = 部件们.map(包名)
   await 写包(单台, 包)
   await mkdir(单出, { recursive: true })
-  const 文件 = execFileSync('npm', ['pack', '--pack-destination', 单出], { cwd: 单台, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n').at(-1)
+  const 文件 = execFileSync('npm', ['pack', '--pack-destination', 单出], { cwd: 单台, encoding: 'utf8', shell: process.platform === 'win32', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n').at(-1)
   console.log(join(单出, 文件))
 }
 await rm(台, { recursive: true, force: true })
